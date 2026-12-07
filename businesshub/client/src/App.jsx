@@ -8,6 +8,7 @@ import AccountRoute from './routes/AccountRoute';
 import AccountLayout from './layouts/AccountLayout';
 import AccountHome from './pages/account/AccountHome';
 import MyOrders from './pages/account/MyOrders';
+import SavedProducts from './pages/account/SavedProducts';
 import Following from './pages/account/Following';
 import MyReviews from './pages/account/MyReviews';
 import AccountSettings from './pages/account/AccountSettings';
@@ -91,6 +92,7 @@ export default function App() {
         <Route element={<AccountLayout />}>
           <Route path="/account" element={<AccountHome />} />
           <Route path="/account/orders" element={<MyOrders />} />
+          <Route path="/account/saved" element={<SavedProducts />} />
           <Route path="/account/following" element={<Following />} />
           <Route path="/account/reviews" element={<MyReviews />} />
           <Route path="/account/notifications" element={<Notifications />} />

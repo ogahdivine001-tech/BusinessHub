@@ -1,5 +1,6 @@
 const asyncHandler = require('express-async-handler');
 const Product = require('../models/Product');
+const SavedProduct = require('../models/SavedProduct');
 const Subscription = require('../models/Subscription');
 const ApiError = require('../utils/apiError');
 const { getLimits, getEffectivePlan, getLimitsFor } = require('../services/subscriptionService');
@@ -133,6 +134,8 @@ const updateProduct = asyncHandler(async (req, res) => {
 const deleteProduct = asyncHandler(async (req, res) => {
   const product = await Product.findOneAndDelete({ _id: req.params.id, business: req.businessId });
   if (!product) throw new ApiError(404, 'Product not found.');
+  // Remove it from everyone's saved list. Best effort: a failure here must not undo the delete.
+  await SavedProduct.deleteMany({ product: product._id }).catch(() => {});
   await Promise.all((product.images || []).map((img) => deleteImage(img.publicId)));
   res.json({ success: true, message: 'Product deleted.' });
 });

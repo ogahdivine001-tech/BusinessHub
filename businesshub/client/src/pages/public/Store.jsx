@@ -11,6 +11,8 @@ import EmptyState from '../../components/EmptyState';
 import { CardSkeleton } from '../../components/Skeleton';
 import { useAuth } from '../../context/AuthContext';
 import { businessService } from '../../services/businessService';
+import { savedProductService } from '../../services/savedProductService';
+import SaveProductButton from '../../components/SaveProductButton';
 import { applyStoreSeo } from '../../utils/seo';
 import VerifiedBadge from '../../components/VerifiedBadge';
 import FollowButton from '../../components/FollowButton';
@@ -47,6 +49,8 @@ export default function Store() {
   const [orderProduct, setOrderProduct] = useState(null);
   const [orderForm, setOrderForm] = useState({ name: '', phone: '', quantity: 1 });
   const [placingOrder, setPlacingOrder] = useState(false);
+  // Which of this page's products the logged-in person has saved.
+  const [savedIds, setSavedIds] = useState(() => new Set());
 
   useEffect(() => {
     businessService.getPublic(slug)
@@ -57,6 +61,17 @@ export default function Store() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [slug]);
+
+  useEffect(() => {
+    if (!user || !data?.products?.length) { setSavedIds(new Set()); return undefined; }
+    let cancelled = false;
+    savedProductService.check(data.products.map((p) => p._id))
+      .then((ids) => { if (!cancelled) setSavedIds(new Set(ids)); })
+      .catch(() => {}); // the hearts just start empty if this fails
+    return () => { cancelled = true; };
+  }, [user, data]);
+
+  const setSaved = (id, on) => setSavedIds((prev) => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next; });
 
   const openOrderModal = (product) => {
     setOrderProduct(product);
@@ -235,6 +250,7 @@ export default function Store() {
                     {p.discount > 0 && (
                       <span className="absolute top-2 left-2 badge bg-red-600 text-white">-{p.discount}%</span>
                     )}
+                    <SaveProductButton product={p} saved={savedIds.has(String(p._id))} ownBusiness={Boolean(user && String(user.business) === String(business._id))} onChange={(id, on) => setSaved(String(id), on)} />
                   </div>
                   <div className="p-3">
                     <h3 className="text-sm font-medium line-clamp-1">{p.name}</h3>

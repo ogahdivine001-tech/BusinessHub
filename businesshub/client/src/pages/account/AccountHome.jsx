@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Compass, HeartHandshake, MailCheck, MessageSquareText, ShoppingBag, Store } from 'lucide-react';
+import { Bookmark, Compass, HeartHandshake, MailCheck, MessageSquareText, ShoppingBag, Store } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Card from '../../components/Card';
 import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
 import { engageService } from '../../services/engageService';
 import { myOrderService } from '../../services/myOrderService';
+import { savedProductService } from '../../services/savedProductService';
 
 export default function AccountHome() {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
-  const [counts, setCounts] = useState({ orders: null, following: null, reviews: null });
+  const [counts, setCounts] = useState({ orders: null, saved: null, following: null, reviews: null });
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false);
@@ -19,11 +20,12 @@ export default function AccountHome() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.allSettled([engageService.following(1), engageService.myReviews(1), myOrderService.list(1)]).then(([f, r, o]) => {
+    Promise.allSettled([engageService.following(1), engageService.myReviews(1), myOrderService.list(1), savedProductService.list(1)]).then(([f, r, o, s]) => {
       if (!cancelled) setCounts({
         following: f.status === 'fulfilled' ? f.value.total : null,
         reviews: r.status === 'fulfilled' ? r.value.total : null,
         orders: o.status === 'fulfilled' ? o.value.total : null,
+        saved: s.status === 'fulfilled' ? s.value.total : null,
       });
     });
     return () => { cancelled = true; };
@@ -66,9 +68,10 @@ export default function AccountHome() {
         </Card>
       )}
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {tile('/discover', Compass, 'Discover businesses', 'Browse')}
         {tile('/account/orders', ShoppingBag, 'Your orders', counts.orders)}
+        {tile('/account/saved', Bookmark, 'Saved products', counts.saved)}
         {tile('/account/following', HeartHandshake, 'Businesses you follow', counts.following)}
         {tile('/account/reviews', MessageSquareText, 'Reviews you wrote', counts.reviews)}
       </div>
